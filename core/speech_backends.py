@@ -52,7 +52,12 @@ class LanguageDetector:
             total = sum(sums.values()) or 1
             langs = [{'code': code, 'model_score': round(value / total, 4)}
                      for code, value in sorted(sums.items(), key=lambda item: -item[1])[:5]]
-            supported = list(dict.fromkeys(s['language'] for s in segments if s['model_score'] >= .60))
+            supported = []
+            for s in segments:
+                if s['model_score'] >= .50 and s['language'] not in supported:
+                    supported.append(s['language'])
+            if not supported and len(langs) >= 2 and langs[1]['model_score'] >= .35 and (langs[0]['model_score'] + langs[1]['model_score']) >= .78:
+                supported = [langs[0]['code'], langs[1]['code']]
             return {'status': 'estimated' if supported else 'insufficient_evidence',
                     'label': ' + '.join(supported) or 'Unknown', 'languages': langs,
                     'segments': segments, 'source': 'whisper_audio',

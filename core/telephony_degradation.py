@@ -21,8 +21,11 @@ class TelephonyDegradationPipeline:
         noise=rng.normal(size=len(audio))
         level=np.sqrt(np.mean(audio**2))/10**(snr_db/20)
         return np.clip(audio+noise*level,-1,1).astype(np.float32)
-    def apply_realistic_phone_call_pipeline(self,audio):
-        return self.encode_decode_g711_mulaw(self.inject_environmental_noise(self.apply_amr_narrowband_filter(audio)))
+    def apply_realistic_phone_call_pipeline(self, audio, sr=16000, snr_db=12.0):
+        return self.encode_decode_g711_mulaw(
+            self.inject_environmental_noise(self.apply_amr_narrowband_filter(audio, sr=sr), snr_db=snr_db),
+            sr=sr,
+        )
 
     def apply_voip_packet_loss(self,audio,sr=16000,packet_loss_rate=.05):
         output=audio.copy()

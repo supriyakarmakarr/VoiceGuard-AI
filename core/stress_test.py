@@ -74,7 +74,8 @@ class StressTestSuite:
                 risk = self.risk_engine.evaluate(deep_res, base_res, sig, audio_duration=dur)
                 latencies.append((time.time() - t0) * 1000.0)
 
-                pred_spoof = risk["synthetic_probability"] >= 0.5
+                synth_p = risk.get("synthetic_probability")
+                pred_spoof = (synth_p >= 0.5) if synth_p is not None else ((risk.get("risk_score") or 0.0) >= 50.0)
                 if pred_spoof == is_spoof:
                     correct += 1
 
@@ -149,10 +150,11 @@ class StressTestSuite:
                 sig = self.feature_extractor.compute_forensic_signals(raw_trimmed)
 
                 risk = self.risk_engine.evaluate(deep_res, base_res, sig, audio_duration=len(distorted) / sr)
-                r_score = risk["risk_score"]
+                r_score = risk["risk_score"] if risk["risk_score"] is not None else 0.0
                 risk_scores.append(r_score)
 
-                if risk["synthetic_probability"] >= 0.5:
+                synth_p = risk.get("synthetic_probability")
+                if (synth_p >= 0.5) if synth_p is not None else (r_score >= 50.0):
                     flagged_fake += 1
 
             fpr = round((flagged_fake / max(1, len(authentic_samples))) * 100.0, 2)

@@ -1043,8 +1043,8 @@ async function startRecording() {
     state.stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
+        noiseSuppression: false,
+        autoGainControl: false,
         channelCount: 1,
       },
       video: false,
@@ -1558,3 +1558,11 @@ window.addEventListener("resize", () => {
 
 health();
 samples();
+
+const coffeeButton = $("coffeeButton"), coffeeDialog = $("coffeeDialog");
+if (coffeeButton && coffeeDialog) {
+  coffeeButton.onclick = () => coffeeDialog.showModal();
+  coffeeDialog.addEventListener("click", (e) => {
+    if (e.target === coffeeDialog) coffeeDialog.close();
+  });
+}

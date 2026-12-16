@@ -1,34 +1,34 @@
 {
   "project": "SIH26104 - VoiceGuard AI",
-  "timestamp": "2026-09-04 00:17:59",
+  "timestamp": "2026-12-16 18:25:23",
   "dataset": {
-    "num_real_samples": 40,
-    "num_fake_samples": 40,
+    "num_real_samples": 200,
+    "num_fake_samples": 335,
     "sample_rate_hz": 16000,
     "duration_sec": 4.0
   },
   "baseline_model": {
     "type": "Random Forest + Gradient Boosting Soft-Voting Ensemble",
     "metrics": {
-      "accuracy": 1.0,
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1_score": 1.0,
-      "roc_auc": 1.0,
+      "accuracy": 0.972,
+      "precision": 0.9706,
+      "recall": 0.9851,
+      "f1_score": 0.9778,
+      "roc_auc": 0.9981,
       "confusion_matrix": [
         [
-          10,
-          0
+          38,
+          2
         ],
         [
-          0,
-          10
+          1,
+          66
         ]
       ],
-      "cv_accuracy_mean": 1.0,
+      "cv_accuracy_mean": 0.8575,
       "num_features": 142,
-      "train_samples": 60,
-      "test_samples": 20
+      "train_samples": 428,
+      "test_samples": 107
     },
     "weights_file": "baseline_rf.pkl"
   },
@@ -37,7 +37,7 @@
     "metrics": {
       "validation_accuracy": 1.0,
       "final_train_accuracy": 1.0,
-      "epochs_trained": 20,
+      "epochs_trained": 24,
       "architecture": "ResNet-SE Spectrogram 2D-CNN",
       "device": "cpu"
     },

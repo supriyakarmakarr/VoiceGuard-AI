@@ -84,6 +84,8 @@ def speech_regions(y):
     rms_total = float(np.sqrt(np.mean(y_clean ** 2)))
     if rms_total < .0001:
         return []
+    if len(y_clean) >= 1024 and float(np.mean(librosa.feature.spectral_flatness(y=y_clean))) > .40:
+        return []
     rms = librosa.feature.rms(y=y_clean, frame_length=480, hop_length=160)[0]
     floor = float(np.percentile(rms, 10))
     ceiling = float(np.percentile(rms, 90))
@@ -291,15 +293,20 @@ class ForensicPipeline:
 
         evidence, windows = [], []
         if duration >= min_dur and not fatal_reasons:
+            prep = getattr(self.baseline, 'preprocessor', None)
+            def _prepare_clip(clip):
+                if prep is not None and len(clip) >= 1600:
+                    trimmed = prep.trim_silence(prep.normalize_audio(clip))
+                    if len(trimmed) >= int(min_dur * SR):
+                        return trimmed
+                return clip
+
             if duration <= 4.0:
-                eval_clip = y
-                if len(eval_clip) < 4 * SR:
-                    pad_len = 4 * SR - len(eval_clip)
-                    eval_clip = np.pad(eval_clip, (0, pad_len), mode='wrap')
+                eval_clip = _prepare_clip(y)
                 try:
-                    base = float(self.baseline.predict(eval_clip[:4*SR])['synthetic_probability'])
-                    deep = float(self.deep.predict(eval_clip[:4*SR])['synthetic_probability'])
-                    signals = self.extractor.compute_forensic_signals(eval_clip[:4*SR]) if self.extractor else {}
+                    base = float(self.baseline.predict(eval_clip)['synthetic_probability'])
+                    deep = float(self.deep.predict(eval_clip)['synthetic_probability'])
+                    signals = self.extractor.compute_forensic_signals(eval_clip) if self.extractor else {}
                     dsp = float(np.mean([signals.get(k, 0.) for k in ['hf_anomaly_score', 'prosody_anomaly_score', 'spectral_cutoff_score']]))
                     if np.isfinite([base, deep, dsp]).all():
                         score = float(np.clip(100 * (.5 * deep + .3 * base + .2 * dsp), 0, 100))
@@ -312,17 +319,14 @@ class ForensicPipeline:
             else:
                 for start in range(0, len(y), 4 * SR):
                     chunk_y = y[start:start + 4 * SR]
-                    if len(chunk_y) < 2 * SR:
-                        if windows:
-                            chunk_y = y[-4 * SR:]
-                            start = max(0, len(y) - 4 * SR)
-                        else:
-                            if len(chunk_y) < 4 * SR:
-                                chunk_y = np.pad(chunk_y, (0, 4 * SR - len(chunk_y)), mode='wrap')
+                    if len(chunk_y) < 2 * SR and windows:
+                        chunk_y = y[-4 * SR:]
+                        start = max(0, len(y) - 4 * SR)
+                    eval_clip = _prepare_clip(chunk_y)
                     try:
-                        base = float(self.baseline.predict(chunk_y)['synthetic_probability'])
-                        deep = float(self.deep.predict(chunk_y)['synthetic_probability'])
-                        signals = self.extractor.compute_forensic_signals(chunk_y) if self.extractor else {}
+                        base = float(self.baseline.predict(eval_clip)['synthetic_probability'])
+                        deep = float(self.deep.predict(eval_clip)['synthetic_probability'])
+                        signals = self.extractor.compute_forensic_signals(eval_clip) if self.extractor else {}
                         dsp = float(np.mean([signals.get(k, 0.) for k in ['hf_anomaly_score', 'prosody_anomaly_score', 'spectral_cutoff_score']]))
                         if not np.isfinite([base, deep, dsp]).all():
                             raise ValueError('Nonfinite model output')
@@ -408,7 +412,8 @@ class ForensicPipeline:
         if (not regions and rms < .0002) or (speech_time < 0.05 and rms < .0002):
             lang_result = {'status': 'insufficient_evidence', 'label': 'Unknown', 'languages': [], 'segments': [], 'reason': 'No usable speech.'}
         else:
-            lang_result = self.language.detect(y, transcript=transcript, language_hint=language)
+            lang_audio = speaker_tracker.audio[-SR * 12:] if (chunk and speaker_tracker is not None and len(speaker_tracker.audio) >= SR * 2) else y
+            lang_result = self.language.detect(lang_audio, transcript=transcript, language_hint=language)
         update(4)
         vocal = acoustic_features(y, regions)
         update(5)

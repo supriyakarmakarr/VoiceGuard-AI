@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ('index.html', 'script.js', 'app.js', 'core-visual.js', 'recorder-worklet.js',
-          'styles.css', 'tokens.css', '.nojekyll')
+          'styles.css', 'tokens.css', 'upi-qr.png', '.nojekyll')
 
 
 def build():

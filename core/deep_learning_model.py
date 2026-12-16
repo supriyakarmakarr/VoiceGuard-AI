@@ -195,13 +195,11 @@ class DeepLearningVoiceClassifier:
         """
         Trains the Deep Spectrogram CNN on extracted spectrograms.
         """
+        from sklearn.model_selection import train_test_split
         indices = np.arange(len(labels))
-        np.random.seed(42)
-        np.random.shuffle(indices)
-
-        val_size = int(len(labels) * val_split)
-        train_idx = indices[val_size:]
-        val_idx = indices[:val_size]
+        train_idx, val_idx = train_test_split(
+            indices, test_size=val_split, random_state=42, stratify=labels
+        )
 
         train_specs = [specs[i] for i in train_idx]
         train_labels = [labels[i] for i in train_idx]
@@ -220,6 +218,7 @@ class DeepLearningVoiceClassifier:
 
         best_val_loss = float("inf")
         best_acc = 0.0
+        best_state = {k: v.cpu().clone() for k, v in self.model.state_dict().items()}
 
         self.model.train()
         for epoch in range(epochs):
@@ -267,6 +266,10 @@ class DeepLearningVoiceClassifier:
             if val_loss < best_val_loss:
                 best_val_loss = val_loss
                 best_acc = val_acc
+                best_state = {k: v.cpu().clone() for k, v in self.model.state_dict().items()}
+
+        self.model.load_state_dict({k: v.to(self.device) for k, v in best_state.items()})
+        self.model.eval()
 
         self.metrics = {
             "validation_accuracy": round(float(best_acc), 4),
