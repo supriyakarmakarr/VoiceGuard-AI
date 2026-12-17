@@ -61,7 +61,18 @@ const palette = [
     "#b3c5a5",
     "#caaeb6",
   ],
-  languageNames = { en: "English", hi: "Hindi", bn: "Bengali" };
+  languageNames = { en: "English", hi: "Hindi", bn: "Bengali" },
+  langDisplay = typeof Intl !== "undefined" && Intl.DisplayNames
+    ? new Intl.DisplayNames(["en"], { type: "language" })
+    : null;
+
+function formatLanguageCode(code) {
+  if (languageNames[code]) return languageNames[code];
+  if (langDisplay && /^[a-z]{2,3}$/i.test(code)) {
+    try { return langDisplay.of(code) || code; } catch {}
+  }
+  return code;
+}
 
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -81,7 +92,7 @@ function riskText(r) {
 function langText(l) {
   return (l?.label || "Unknown")
     .split(" + ")
-    .map((c) => languageNames[c] || c)
+    .map((c) => formatLanguageCode(c))
     .join(" + ");
 }
 function notify(message) {

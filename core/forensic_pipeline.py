@@ -301,6 +301,13 @@ class ForensicPipeline:
                         return trimmed
                 return clip
 
+            def _window_score(deep_p, base_p, dsp_p):
+                linear = 100.0 * (.5 * deep_p + .3 * base_p + .2 * dsp_p)
+                hi, lo = max(deep_p, base_p), min(deep_p, base_p)
+                if hi >= 0.75:
+                    linear = max(linear, 100.0 * (0.72 * hi + 0.18 * lo + 0.10 * dsp_p))
+                return float(np.clip(linear, 0, 100))
+
             if duration <= 4.0:
                 eval_clip = _prepare_clip(y)
                 try:
@@ -309,7 +316,7 @@ class ForensicPipeline:
                     signals = self.extractor.compute_forensic_signals(eval_clip) if self.extractor else {}
                     dsp = float(np.mean([signals.get(k, 0.) for k in ['hf_anomaly_score', 'prosody_anomaly_score', 'spectral_cutoff_score']]))
                     if np.isfinite([base, deep, dsp]).all():
-                        score = float(np.clip(100 * (.5 * deep + .3 * base + .2 * dsp), 0, 100))
+                        score = _window_score(deep, base, dsp)
                         windows.append({'start': 0.0, 'end': round(duration, 3), 'risk_score': round(score, 1), 'deep': deep, 'baseline': base, 'dsp': dsp})
                     else:
                         fatal_reasons.append('Model inference produced non-finite output.')
@@ -330,7 +337,7 @@ class ForensicPipeline:
                         dsp = float(np.mean([signals.get(k, 0.) for k in ['hf_anomaly_score', 'prosody_anomaly_score', 'spectral_cutoff_score']]))
                         if not np.isfinite([base, deep, dsp]).all():
                             raise ValueError('Nonfinite model output')
-                        score = float(np.clip(100 * (.5 * deep + .3 * base + .2 * dsp), 0, 100))
+                        score = _window_score(deep, base, dsp)
                         windows.append({'start': start / SR, 'end': min(duration, (start + len(chunk_y)) / SR), 'risk_score': round(score, 1), 'deep': deep, 'baseline': base, 'dsp': dsp})
                     except Exception:
                         LOG.exception('Model inference failed')

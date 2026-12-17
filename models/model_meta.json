@@ -1,34 +1,34 @@
 {
   "project": "SIH26104 - VoiceGuard AI",
-  "timestamp": "2026-12-16 18:25:23",
+  "timestamp": "2026-12-17 10:52:31",
   "dataset": {
-    "num_real_samples": 200,
-    "num_fake_samples": 335,
+    "num_real_samples": 205,
+    "num_fake_samples": 415,
     "sample_rate_hz": 16000,
     "duration_sec": 4.0
   },
   "baseline_model": {
     "type": "Random Forest + Gradient Boosting Soft-Voting Ensemble",
     "metrics": {
-      "accuracy": 0.972,
-      "precision": 0.9706,
-      "recall": 0.9851,
-      "f1_score": 0.9778,
-      "roc_auc": 0.9981,
+      "accuracy": 0.9758,
+      "precision": 0.9651,
+      "recall": 1.0,
+      "f1_score": 0.9822,
+      "roc_auc": 1.0,
       "confusion_matrix": [
         [
           38,
-          2
+          3
         ],
         [
-          1,
-          66
+          0,
+          83
         ]
       ],
-      "cv_accuracy_mean": 0.8575,
+      "cv_accuracy_mean": 0.879,
       "num_features": 142,
-      "train_samples": 428,
-      "test_samples": 107
+      "train_samples": 496,
+      "test_samples": 124
     },
     "weights_file": "baseline_rf.pkl"
   },
